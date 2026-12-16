@@ -1,0 +1,111 @@
+{
+  "defaults": {
+    "optimizer": "AdamW 8-bit",
+    "scheduler": "constant",
+    "precision": "bf16",
+    "checkpointCount": 5,
+    "gradientCheckpointing": true,
+    "memoryWarningBelow": 8,
+    "lowMemoryWarning": "VRAM이 8GB보다 적으면 아래 설정으로도 학습이 어려울 수 있어요. 메모리가 더 큰 GPU 사용을 권장해요.",
+    "generalTips": [
+      "같은 프롬프트와 시드로 중간 저장본을 비교해 보세요. 학습 이미지의 표정이나 구도만 반복되면 더 이른 저장본을 골라 주세요.",
+      "bf16을 지원하는 GPU 기준이에요. 메모리 사용량은 학습 도구와 환경에 따라 달라지니 짧게 테스트해 주세요."
+    ]
+  },
+  "dataset": {
+    "exposureCurve": [
+      { "images": 1, "exposures": 60 },
+      { "images": 10, "exposures": 400 },
+      { "images": 25, "exposures": 800 },
+      { "images": 50, "exposures": 1200 },
+      { "images": 100, "exposures": 1800 },
+      { "images": 300, "exposures": 3000 },
+      { "images": 1000, "exposures": 5000 },
+      { "images": 5000, "exposures": 10000 },
+      { "images": 10000, "exposures": 15000 }
+    ],
+    "batches": [
+      { "from": 1, "effectiveBatch": 1 },
+      { "from": 50, "effectiveBatch": 2 },
+      { "from": 300, "effectiveBatch": 4 }
+    ],
+    "warnings": [
+      { "from": 1, "to": 9, "text": "이미지가 적어 배경이나 자세까지 외우기 쉬워요. 초반 저장본부터 비교하고, 가능하면 다른 구도의 이미지를 더 모아 주세요." },
+      { "from": 10000, "text": "큰 데이터셋은 먼저 일부만 골라 짧게 학습해 보세요. 전체를 한 번만 훑어도 충분한지 샘플로 확인해 주세요." }
+    ]
+  },
+  "models": [
+    {
+      "id": "z-image",
+      "label": "Z-Image Base",
+      "image": "./assets/models.webp",
+      "position": "left",
+      "trainer": "Musubi Tuner",
+      "url": "https://github.com/kohya-ss/musubi-tuner/blob/main/docs/zimage.md",
+      "sampling": "shift · 2.0",
+      "target": "DiT · networks.lora_zimage",
+      "tip": "Z-Image Base 체크포인트를 사용하고, VAE 잠재값과 텍스트 인코더 출력을 미리 캐시해 주세요. 타임스텝 가중치는 none으로 시작해 보세요.",
+      "profiles": {
+        "identity": { "rank": 32, "alpha": 1, "lr": 0.0001, "exposureScale": 1 },
+        "style": { "rank": 32, "alpha": 1, "lr": 0.00008, "exposureScale": 1.2 },
+        "object": { "rank": 16, "alpha": 1, "lr": 0.0001, "exposureScale": 0.85 },
+        "scene": { "rank": 32, "alpha": 1, "lr": 0.00008, "exposureScale": 1.1 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "DiT에 fp8_base와 fp8_scaled를 적용하고 블록 스왑을 사용해 보세요. 텍스트 임베딩을 캐시할 때는 fp8_llm도 고려해 주세요." },
+        { "from": 12, "resolution": 768, "batch": 1, "tip": "캐시를 먼저 만들고 DiT에 fp8_base와 fp8_scaled를 적용해 보세요. 메모리가 부족하면 블록 스왑을 추가해 주세요." },
+        { "from": 16, "resolution": 1024, "batch": 1, "tip": "메모리가 부족하면 DiT에 fp8_base와 fp8_scaled를 함께 적용해 보세요." },
+        { "from": 24, "resolution": 1024, "batch": 2 },
+        { "from": 48, "resolution": 1024, "batch": 4 }
+      ]
+    },
+    {
+      "id": "krea",
+      "label": "Krea 2 Raw",
+      "image": "./assets/models.webp",
+      "position": "center",
+      "trainer": "Diffusers DreamBooth",
+      "url": "https://github.com/huggingface/diffusers/blob/main/examples/dreambooth/README_krea2.md",
+      "sampling": "uniform · 가중치 none",
+      "target": "Transformer · 기본 LoRA 모듈",
+      "tip": "Raw 체크포인트에서 학습하고, 저장한 LoRA를 Krea 2 Turbo에 적용해 결과를 확인해 보세요. VAE 잠재값은 cache_latents로 캐시해 주세요.",
+      "profiles": {
+        "identity": { "rank": 32, "alpha": 32, "lr": 0.0003, "exposureScale": 1 },
+        "style": { "rank": 32, "alpha": 32, "lr": 0.0002, "exposureScale": 1.2 },
+        "object": { "rank": 16, "alpha": 16, "lr": 0.0002, "exposureScale": 0.85 },
+        "scene": { "rank": 32, "alpha": 32, "lr": 0.0002, "exposureScale": 1.1 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "메모리가 많이 필요한 모델이에요. NF4 4비트 양자화와 CPU 오프로딩을 함께 사용해도 학습이 어려울 수 있어요. 작은 샘플로 먼저 확인해 주세요." },
+        { "from": 12, "resolution": 768, "batch": 1, "tip": "NF4 4비트 양자화와 CPU 오프로딩을 함께 사용해 보세요. 그래도 메모리가 부족하면 512px로 내려 보세요." },
+        { "from": 16, "resolution": 1024, "batch": 1, "tip": "NF4 4비트 양자화와 CPU 오프로딩으로 메모리 사용량을 줄여 보세요." },
+        { "from": 32, "resolution": 1024, "batch": 2, "tip": "메모리가 부족하면 배치 크기를 1로 낮추고 CPU 오프로딩을 켜 보세요." },
+        { "from": 48, "resolution": 1024, "batch": 4 }
+      ]
+    },
+    {
+      "id": "anima",
+      "label": "Anima Base",
+      "image": "./assets/models.webp",
+      "position": "right",
+      "trainer": "sd-scripts",
+      "url": "https://github.com/kohya-ss/sd-scripts/blob/main/docs/anima_train_network.md",
+      "sampling": "sigmoid",
+      "target": "DiT · networks.lora_anima",
+      "tip": "DiT만 학습하고 Qwen3 텍스트 인코더 출력과 VAE 잠재값은 캐시해 주세요. Alpha를 높인다면 학습률은 낮춰 보세요.",
+      "profiles": {
+        "identity": { "rank": 8, "alpha": 1, "lr": 0.0001, "exposureScale": 0.85 },
+        "style": { "rank": 16, "alpha": 1, "lr": 0.0001, "exposureScale": 1.1 },
+        "object": { "rank": 8, "alpha": 1, "lr": 0.0001, "exposureScale": 0.75 },
+        "scene": { "rank": 16, "alpha": 1, "lr": 0.00008, "exposureScale": 1 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "블록 스왑으로 일부 레이어를 CPU로 옮겨 보세요. Anima용 sd-scripts에서는 fp8_base를 사용할 수 없어요." },
+        { "from": 8, "resolution": 768, "batch": 1, "tip": "메모리가 부족하면 blocks_to_swap으로 일부 레이어를 CPU로 옮겨 보세요." },
+        { "from": 12, "resolution": 1024, "batch": 1 },
+        { "from": 16, "resolution": 1024, "batch": 2 },
+        { "from": 24, "resolution": 1024, "batch": 4 }
+      ]
+    }
+  ]
+}
