@@ -49,6 +49,34 @@ button:active { transform: scale(.985); }
   outline-offset: 4px;
 }
 h1:focus { outline: none; }
+:root:lang(ja), :root:lang(zh) {
+  word-break: normal;
+  line-break: strict;
+  font-family: Pretendard, "Hiragino Sans", "Yu Gothic", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.language-picker {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(24px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #738093;
+  border-radius: 50%;
+}
+.language-picker:hover, .language-picker:focus-within {
+  background: var(--light);
+  color: var(--ink);
+}
+.language-picker:has(:focus-visible) { outline: 2px solid var(--blue); }
+.language-picker select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+}
 
 main {
   width: min(100% - 48px, 480px);
@@ -214,6 +242,7 @@ h1 {
 .select-wrap:focus-within, .number-wrap:focus-within {
   box-shadow: inset 0 0 0 2px var(--blue);
 }
+.select-wrap select:focus-visible { outline: none; }
 select, input[type="number"] {
   outline: 0;
   border: 0;
@@ -238,6 +267,38 @@ select { padding-right: 48px; text-overflow: ellipsis; }
 }
 select:invalid, input::placeholder { color: #788698; font-weight: 480; }
 option { color: var(--ink); }
+.gpu-rows { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.gpu-row { display: flex; gap: 8px; align-items: center; }
+.gpu-row .select-wrap { flex: 1; min-width: 0; }
+.gpu-row label {
+  padding-left: 16px;
+  flex: none;
+  font-size: .875rem;
+  color: var(--muted);
+}
+.gpu-row select { padding: 17px 38px 17px 12px; font-size: 1rem; }
+.gpu-row .select-wrap::after { right: 18px; }
+.gpu-remove {
+  width: 40px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 1.5rem;
+  font-weight: 450;
+  color: var(--muted);
+  background: var(--light);
+}
+.gpu-add {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 48px;
+  border-radius: 14px;
+  background: #f1f7ff;
+  color: var(--deep-blue);
+}
+.gpu-add::before { content: "+"; margin-right: 7px; font-size: 1.125rem; }
+.gpu-note { margin-top: 21px; line-height: 1.55; }
+.gpu-note strong { color: var(--deep-blue); font-weight: 650; }
+.gpu-note p { margin-top: 4px; font-size: .9375rem; color: var(--muted); }
 input[type="number"] { appearance: textfield; font-size: 1.375rem; }
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; }
 .unit { color: var(--muted); padding-right: 21px; }
@@ -293,6 +354,8 @@ dl { font-variant-numeric: tabular-nums; }
 .settings div + div { border-top: 1px solid #f0f2f5; }
 dt { color: #576376; }
 dd { text-align: right; font-weight: 630; }
+.settings dd { max-width: 60%; }
+#edit { flex-basis: 36%; font-size: 1rem; }
 #advanced {
   margin-bottom: 24px;
   border-block: 1px solid var(--line);
@@ -332,10 +395,17 @@ dd { text-align: right; font-weight: 630; }
 @media (hover: hover) {
   .choice:not(:has(:checked)):hover { background: #f8fafc; box-shadow: inset 0 0 0 1.5px #c8d2df; }
   .primary:hover { background: #2375ec; }
-  .secondary:hover, .presets button:hover { background: #e8eff7; }
+  .secondary:hover, .presets button:hover, .gpu-remove:hover, .gpu-add:hover { background: #e8eff7; }
   .text-button:hover { color: var(--deep-blue); }
 }
+@media (max-width: 375px) {
+  .gpu-row label { position: absolute; top: 7px; padding-left: 10px; font-size: .8125rem; }
+  .gpu-row select { padding: 26px 30px 9px 10px; }
+  .gpu-row .select-wrap::after { right: 13px; }
+  .gpu-row { gap: 4px; }
+}
 @media (max-width: 540px) {
+  .language-picker { top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
   #wizard { padding-block: max(28px, 5svh, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom)); }
   h1 { font-size: clamp(1.375rem, 6.5vw, 1.75rem); margin-top: 18px; }
   .symbol { width: 66px; }
@@ -355,6 +425,10 @@ dd { text-align: right; font-weight: 630; }
   h1 { margin-top: 12px; }
   #answers { margin-top: 20px; }
   .options { gap: 9px; }
+}
+@media (max-width: 620px) {
+  #wizard { padding-top: calc(54px + env(safe-area-inset-top)); }
+  #edit { flex-basis: 38%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

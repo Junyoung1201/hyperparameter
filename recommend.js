@@ -15,13 +15,23 @@ function tier(table, value) {
   return table.findLast(row => row.from <= value);
 }
 
+// Each DDP worker needs its own model replica and the same local batch size.
+export function limitingGPU(gpus) {
+  return gpus.reduce((a, b) => a.vram <= b.vram ? a : b);
+}
+
 export function recommend(answers, { dataset, defaults }) {
-  const { images, model, goal, gpu, size } = answers;
+  const { images, model, goal, gpu: gpus, size } = answers;
+  const gpuCount = gpus.length;
+  const gpu = limitingGPU(gpus);
   const profile = model.profiles[goal.id];
   const memory = tier(model.memory, gpu.vram);
-  const { effectiveBatch } = tier(dataset.batches, images);
-  const batch = Math.min(memory.batch, effectiveBatch);
-  const accumulation = effectiveBatch / batch;
+  const targetBatch = tier(dataset.batches, images).effectiveBatch;
+  // Stay close to the target even when the device count doesn't divide it.
+  const perDevice = Math.max(1, Math.round(targetBatch / gpuCount));
+  const batch = Math.min(memory.batch, perDevice);
+  const accumulation = Math.round(perDevice / batch);
+  const effectiveBatch = batch * gpuCount * accumulation;
   const resolution = Math.min(size.resolution, memory.resolution);
   const target = exposureTarget(images, dataset.exposureCurve) * profile.exposureScale;
   const steps = Math.ceil(Math.max(images, target) / effectiveBatch);
@@ -33,14 +43,16 @@ export function recommend(answers, { dataset, defaults }) {
   );
   const tips = [
     warning?.text,
+    gpuCount > images && defaults.tooFewImages,
+    ...(gpuCount > 1 ? defaults.parallelTips : []),
     ...Object.values(answers).map(answer => answer.tip),
     memory.tip,
-    resolution < size.resolution && `GPU 메모리에 맞춰 해상도를 ${resolution}px로 낮췄어요. 여유가 있다면 원본 크기에 맞춰 조금씩 올려 보세요.`
+    resolution < size.resolution && defaults.resolutionTip.replace('{resolution}', resolution)
   ].filter(Boolean);
 
   return {
     ...defaults, ...profile, resolution, steps, epochs, saveEvery,
-    batch, accumulation, effectiveBatch, tips,
+    batch, accumulation, effectiveBatch, tips, gpuCount, minVram: gpu.vram,
     lowMemory: gpu.vram < defaults.memoryWarningBelow
   };
 }

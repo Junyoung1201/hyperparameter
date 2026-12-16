@@ -4,21 +4,29 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff">
-    <title>LoRA 학습 설정 도우미</title>
-    <meta name="description" content="Z-Image Base, Krea 2 Raw, Anima Base의 LoRA 학습 설정을 추천해 드려요. 학습 목적과 이미지 수, GPU, 원본 해상도에 맞는 시작값을 확인해 보세요.">
+    <title data-i18n="app.title">LoRA</title>
+    <meta name="description" content="LoRA · Z-Image Base · Krea 2 Raw · Anima Base">
     <link rel="icon" href="./assets/layers.svg" type="image/svg+xml">
     <link rel="preload" href="./assets/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./index.css">
     <script type="module" src="./index.js"></script>
   </head>
   <body>
+    <div class="language-picker" id="language-picker" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/>
+        <ellipse cx="12" cy="12" rx="4" ry="9.5"/>
+        <path d="M2.5 12h19"/>
+      </svg>
+      <select id="language"></select>
+    </div>
     <main>
       <form id="wizard" novalidate hidden>
         <div class="stage">
           <section id="step" aria-labelledby="question">
             <div class="step-header">
               <img class="symbol" src="./assets/layers.svg" width="76" height="71" alt="">
-              <div id="progress" role="progressbar" aria-label="질문 진행률" aria-valuemin="1"></div>
+              <div id="progress" role="progressbar" aria-valuemin="1"></div>
             </div>
             <h1 id="question" tabindex="-1"></h1>
             <p id="hint" class="muted" hidden></p>
@@ -27,38 +35,39 @@
           </section>
         </div>
         <div class="actions">
-          <button class="secondary" type="button" id="back">이전</button>
-          <button class="primary" type="submit" id="next">다음</button>
+          <button class="secondary" type="button" id="back" data-i18n="app.back"></button>
+          <button class="primary" type="submit" id="next" data-i18n="app.next"></button>
         </div>
       </form>
 
       <section id="result" aria-labelledby="result-title" hidden>
         <img class="symbol" src="./assets/layers.svg" width="76" height="71" alt="">
-        <h1 id="result-title" tabindex="-1">이 설정으로 시작해 보세요</h1>
+        <h1 id="result-title" tabindex="-1" data-i18n="result.title"></h1>
         <p id="summary" class="muted"></p>
         <p id="warning" class="warning" hidden></p>
         <dl id="highlights"></dl>
         <dl class="settings" id="settings"></dl>
         <details id="advanced">
-          <summary>옵티마이저와 세부 설정</summary>
+          <summary data-i18n="result.advanced"></summary>
           <dl class="settings" id="extra"></dl>
         </details>
         <div class="actions">
-          <button id="edit" type="button" class="secondary">답변 수정</button>
-          <button id="copy" type="button" class="primary">설정 복사하기</button>
+          <button id="edit" type="button" class="secondary" data-i18n="result.edit"></button>
+          <button id="copy" type="button" class="primary" data-i18n="result.copy"></button>
         </div>
         <p id="copy-status" class="status" role="status"></p>
-        <textarea id="copy-text" aria-label="복사할 추천 설정" readonly hidden></textarea>
+        <textarea id="copy-text" readonly hidden></textarea>
         <section class="guide">
-          <h2>학습할 때 참고해 주세요</h2>
+          <h2 data-i18n="result.tips"></h2>
           <ul id="tips"></ul>
           <p id="basis"></p>
           <a id="source" target="_blank" rel="noopener noreferrer"></a>
         </section>
-        <button id="restart" type="button" class="text-button">처음부터 다시 하기</button>
+        <button id="restart" type="button" class="text-button" data-i18n="result.restart"></button>
       </section>
       <section id="loading" class="notice" role="status">
-        <noscript>설정 추천을 받으려면 자바스크립트를 켜 주세요.</noscript>
+        <noscript>JavaScript is required. 자바스크립트를 켜 주세요. JavaScriptを有効にしてください。请启用 JavaScript。</noscript>
+        <button type="button" class="primary" id="reload" hidden>↻</button>
       </section>
     </main>
   </body>

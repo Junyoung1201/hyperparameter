@@ -1,7 +1,10 @@
-import { recommend } from './recommend.js';
+import { limitingGPU, recommend } from './recommend.js';
+
+import { interpolate, localize, matchLanguage, translator } from './i18n.js';
 
 const $ = id => document.getElementById(id);
-const format = value => value.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+const format = value => value.toLocaleString(language, { maximumFractionDigits: 1 });
+let catalog, sourceData, language, t;
 let questions, training;
 let step = 0;
 let answers = {};
@@ -61,12 +64,90 @@ function dropdown(question, value) {
   const select = field('select', question);
   select.add(new Option(question.placeholder, ''));
   select.options[0].disabled = true;
+  let group = select;
   for (const option of question.options) {
-    select.add(new Option(option.label, option.id));
+    if (option.vramLabel && option.vramLabel !== group.label) {
+      group = element('optgroup');
+      group.label = option.vramLabel;
+      select.append(group);
+    }
+    group.append(new Option(option.label, option.id));
   }
   select.value = value ?? '';
   wrap.append(select);
   return wrap;
+}
+
+function gpuOptions(tiers) {
+  return tiers.flatMap(({ id, devices, vram, label }) => [
+    ...devices.map(name => ({
+      id: `${id}/${name}`, label: `${name} · ${label}`, vram, vramLabel: label
+    })),
+    { id, label: `${t('gpu.other')} · ${label}`, vram, vramLabel: label }
+  ]);
+}
+
+function gpuFields(question, values = ['']) {
+  const group = element('div', 'gpu-fields');
+  const rows = element('div', 'gpu-rows');
+  const add = element('button', 'gpu-add', question.addLabel);
+  add.type = 'button';
+  const explanation = element('div', 'gpu-note');
+  explanation.setAttribute('role', 'status');
+  group.append(rows, add, explanation);
+
+  function updateNote() {
+    explanation.hidden = values.length < 2;
+    const cards = values.map(id => question.options.find(o => o.id === id));
+    const count = values.length;
+    const limit = cards.every(Boolean)
+      ? t('gpu.limit', { count, memory: limitingGPU(cards).vramLabel })
+      : t('gpu.count', { count });
+    explanation.replaceChildren(
+      element('strong', '', limit),
+      element('p', '', question.parallelHint)
+    );
+  }
+
+  function draw(focusIndex) {
+    rows.replaceChildren();
+    values.forEach((value, i) => {
+      const row = element('div', 'gpu-row');
+      const wrap = dropdown(question, value);
+      const select = wrap.querySelector('select');
+      const label = element('label', '', t('gpu.index', { index: i + 1 }));
+      select.id = label.htmlFor = `gpu-${i}`;
+      select.removeAttribute('aria-labelledby');
+      select.oninput = () => {
+        values[i] = select.value;
+        updateNote();
+      };
+      wrap.prepend(label);
+      row.append(wrap);
+      if (values.length > 1) {
+        const remove = element('button', 'gpu-remove', '×');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', t('gpu.remove', { index: i + 1 }));
+        remove.onclick = () => {
+          values.splice(i, 1);
+          draw(Math.min(i, values.length - 1));
+        };
+        row.append(remove);
+      }
+      rows.append(row);
+    });
+    updateNote();
+    if (focusIndex !== undefined) {
+      remember();
+      rows.querySelectorAll('select')[focusIndex].focus();
+    }
+  }
+  add.onclick = () => {
+    values.push('');
+    draw(values.length - 1);
+  };
+  draw();
+  return group;
 }
 
 function numberField(question, value) {
@@ -82,7 +163,7 @@ function numberField(question, value) {
   if (question.presets) {
     const presets = element('div', 'presets');
     for (const count of question.presets) {
-      const button = element('button', '', format(count) + question.unit);
+      const button = element('button', '', interpolate(question.presetLabel ?? '{count}', { count: format(count) }));
       button.type = 'button';
       button.onclick = () => {
         input.value = count;
@@ -104,7 +185,7 @@ function renderQuestion() {
   const progress = $('progress');
   progress.setAttribute('aria-valuemax', questions.length);
   progress.setAttribute('aria-valuenow', step + 1);
-  progress.setAttribute('aria-valuetext', `총 ${questions.length}개 중 ${step + 1}번째 질문`);
+  progress.setAttribute('aria-valuetext', t('app.step', { total: questions.length, current: step + 1 }));
   progress.replaceChildren(...questions.map((_, i) =>
     element('span', i === step ? 'current' : i < step ? 'done' : '')
   ));
@@ -112,39 +193,53 @@ function renderQuestion() {
   message('hint', q.hint);
   message('error');
   $('answers').replaceChildren(
-    { choice: choices, select: dropdown, number: numberField }[q.type](q, value)
+    { choice: choices, select: dropdown, gpu: gpuFields, number: numberField }[q.type](q, value)
   );
   $('back').hidden = step === 0;
-  $('next').textContent = step === questions.length - 1 ? '결과 보기' : '다음';
+  $('next').textContent = t(step === questions.length - 1 ? 'app.finish' : 'app.next');
+}
+
+function selectedValue(q) {
+  const value = answers[q.id];
+  if (q.type === 'number') return Number(value);
+  const option = id => q.options.find(o => o.id === id);
+  return q.type === 'gpu' ? value.map(option) : option(value);
 }
 
 function renderResult() {
-  const selected = Object.fromEntries(questions.map(q => [
-    q.id, q.type === 'number' ? Number(answers[q.id]) : q.options.find(o => o.id === answers[q.id])
-  ]));
-  const { model, images, goal, gpu } = selected;
+  const selected = Object.fromEntries(questions.map(q => [q.id, selectedValue(q)]));
+  const { model, images, goal, gpu: gpus } = selected;
   const config = recommend(selected, training);
-  const summary = [model.label, goal.label, format(images) + '장', gpu.label.split(' · ')[0]].join(' · ');
+  const parallel = config.gpuCount > 1;
+  const memory = limitingGPU(gpus).vramLabel;
+  const hardware = parallel ? t('result.parallel', { count: config.gpuCount, memory }) : memory;
+  const imageCount = t(images === 1 ? 'result.image' : 'result.images', { count: format(images) });
+  const summary = [model.label, goal.label, imageCount, hardware].join(' · ');
   const highlights = [
-    ['학습 스텝', format(config.steps)],
-    ['학습률', config.lr.toExponential()],
-    ['Rank / Alpha', `${config.rank} / ${config.alpha}`],
-    ['학습 해상도', `${format(config.resolution)}px`],
+    [t('setting.steps'), format(config.steps)],
+    [t('setting.lr'), config.lr.toExponential()],
+    [t('setting.rank'), `${config.rank} / ${config.alpha}`],
+    [t('setting.resolution'), t('value.px', { value: format(config.resolution) })],
   ];
   const basic = [
-    ['배치 크기', config.batch],
-    ['그래디언트 누적', `${config.accumulation}회`],
-    ['유효 배치 크기', config.effectiveBatch],
-    ['예상 에포크', `약 ${format(config.epochs)}회`],
-    ['저장 간격', `${format(config.saveEvery)}스텝`],
+    [t('setting.batch'), config.batch],
+    [t('setting.accumulation'), t('value.times', { value: config.accumulation })],
+    [t('setting.effective'), parallel
+      ? t('value.effective', {
+        batch: config.batch, count: config.gpuCount, accumulation: config.accumulation, total: config.effectiveBatch
+      })
+      : config.effectiveBatch],
+    [t('setting.epochs'), t('value.epochs', { value: format(config.epochs) })],
+    [t('setting.save'), t('value.save', { value: format(config.saveEvery) })],
   ];
   const extra = [
-    ['옵티마이저', config.optimizer],
-    ['학습률 스케줄러', config.scheduler],
-    ['혼합 정밀도', config.precision],
-    ['타임스텝 샘플링', model.sampling],
-    ['학습 대상', model.target],
-    ['그래디언트 체크포인팅', config.gradientCheckpointing ? '켜기' : '끄기']
+    ...gpus.map((card, i) => [t('gpu.index', { index: i + 1 }), card.label]),
+    [t('setting.optimizer'), config.optimizer],
+    [t('setting.scheduler'), config.scheduler],
+    [t('setting.precision'), config.precision],
+    [t('setting.sampling'), model.sampling],
+    [t('setting.target'), model.target],
+    [t('setting.checkpoint'), t(config.gradientCheckpointing ? 'value.on' : 'value.off')]
   ];
   $('summary').textContent = summary;
   message('warning', config.lowMemory && config.lowMemoryWarning);
@@ -158,8 +253,8 @@ function renderResult() {
   }
   const tips = [...config.tips, ...config.generalTips];
   $('tips').replaceChildren(...tips.map(text => element('li', '', text)));
-  $('basis').textContent = `${model.trainer}의 학습 예제를 참고해 용도와 데이터 규모, GPU에 맞춰 조정한 시작값이에요. 예상 에포크는 이미지 반복 설정을 1로 두고 총 스텝 × 유효 배치 크기 ÷ 이미지 수로 계산했어요.`;
-  $('source').textContent = model.trainer + ' 학습 가이드';
+  $('basis').textContent = t('result.basis', { trainer: model.trainer });
+  $('source').textContent = t('result.source', { trainer: model.trainer });
   $('source').href = model.url;
   $('copy-text').value = [
     summary, model.trainer, $('warning').textContent,
@@ -183,8 +278,10 @@ function show(index, focus = true) {
   }
 }
 
-function remember(input) {
-  answers[input.name] = input.value;
+function remember() {
+  const q = questions[step];
+  const fields = new FormData($('wizard'));
+  answers[q.id] = q.type === 'gpu' ? fields.getAll(q.id) : fields.get(q.id);
   $('answers').querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
   message('error');
 }
@@ -192,16 +289,15 @@ function remember(input) {
 function next(event) {
   event.preventDefault();
   const q = questions[step];
-  const input = $('answers').querySelector('input:checked, select, input[type="number"]');
-  if (!input || !input.validity.valid) {
-    message('error', q.error || '항목을 하나 선택해 주세요.');
-    const control = input || $('answers').querySelector('input');
-    const invalid = input || $('answers').querySelector('[role="radiogroup"]');
+  const input = $('answers').querySelector('input:invalid, select:invalid');
+  if (input) {
+    message('error', q.error || t('app.required'));
+    const invalid = input.closest('[role="radiogroup"]') || input;
     invalid.setAttribute('aria-invalid', 'true');
-    control.focus();
+    input.focus();
     return;
   }
-  remember(input);
+  remember();
   show(step + 1);
 }
 
@@ -210,12 +306,12 @@ async function copyResult() {
   try {
     await navigator.clipboard.writeText(text.value);
     text.hidden = true;
-    $('copy-status').textContent = '추천 설정을 복사했어요.';
+    $('copy-status').textContent = t('result.copied');
   } catch {
     text.hidden = false;
     text.focus();
     text.select();
-    $('copy-status').textContent = '아래 선택된 내용을 직접 복사해 주세요.';
+    $('copy-status').textContent = t('result.manual');
   }
 }
 
@@ -225,30 +321,103 @@ async function loadJSON(path) {
   return response.json();
 }
 
+// A shareable link overrides a saved choice. An empty choice follows the browser.
+const preferenceKey = 'hyperparameter.language';
+function languagePreference() {
+  const url = new URL(location.href);
+  const requested = url.searchParams.get('lang');
+  let stored;
+  try { stored = localStorage.getItem(preferenceKey); } catch { /* Storage may be disabled. */ }
+  return matchLanguage(catalog.languages, [requested, stored]);
+}
+
+function applyLanguage(preference) {
+  const detected = matchLanguage(catalog.languages, navigator.languages || [navigator.language]) || catalog.default;
+  language = preference || detected;
+  t = translator(catalog, language);
+  document.documentElement.lang = language;
+  document.querySelector('meta[name="description"]').content = t('app.description');
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = t(node.dataset.i18n);
+  }
+  $('progress').setAttribute('aria-label', t('app.progress'));
+  $('copy-text').setAttribute('aria-label', t('result.copyLabel'));
+
+  const picker = $('language');
+  picker.title = `${t('app.language')} · ${catalog.languages[language].name}`;
+  picker.setAttribute('aria-label', picker.title);
+  picker.replaceChildren(new Option(`${t('app.auto')} (${catalog.languages[detected].name})`, ''));
+  for (const [code, locale] of Object.entries(catalog.languages)) {
+    const option = new Option(locale.name, code);
+    option.lang = code;
+    picker.add(option);
+  }
+  picker.value = preference;
+  $('language-picker').hidden = false;
+  if (!sourceData) return;
+
+  ({ questions, training } = localize(sourceData, t));
+  for (const q of questions) {
+    if (q.source) q.options = training[q.source];
+    if (q.type === 'gpu') q.options = gpuOptions(q.options);
+  }
+  const expanded = $('advanced').open;
+  const invalid = !$('error').hidden;
+  show(step, false);
+  if (invalid && step < questions.length) {
+    message('error', questions[step].error || t('app.required'));
+  }
+  if (step === questions.length) $('advanced').open = expanded;
+}
+
+function changeLanguage() {
+  const code = $('language').value;
+  const url = new URL(location.href);
+  if (code) url.searchParams.set('lang', code);
+  else url.searchParams.delete('lang');
+  history.replaceState(null, '', url);
+  try {
+    if (code) localStorage.setItem(preferenceKey, code);
+    else localStorage.removeItem(preferenceKey);
+  } catch { /* The URL still reflects the choice. */ }
+  applyLanguage(code);
+}
+
 async function start() {
   try {
-    [questions, training] = await Promise.all([
-      loadJSON('./data/questions.json'), loadJSON('./data/training.json')
+    const [langs, questionData, modelData] = await Promise.allSettled([
+      loadJSON('./data/langs.json'), loadJSON('./data/questions.json'), loadJSON('./data/training.json')
     ]);
-    for (const q of questions) {
-      if (q.source) q.options = training[q.source];
+    if (langs.status === 'rejected') throw langs.reason;
+    catalog = langs.value;
+    if (questionData.status === 'rejected' || modelData.status === 'rejected') {
+      applyLanguage(languagePreference());
+      throw questionData.reason || modelData.reason;
     }
+    sourceData = { questions: questionData.value, training: modelData.value };
     $('wizard').onsubmit = next;
-    $('answers').oninput = event => remember(event.target);
+    $('answers').oninput = remember;
     $('back').onclick = $('edit').onclick = () => show(step - 1);
     $('restart').onclick = () => {
       answers = {};
       show(0);
     };
     $('copy').onclick = copyResult;
-    show(0, false);
+    $('language').onchange = changeLanguage;
+    window.onlanguagechange = () => applyLanguage($('language').value);
+    applyLanguage(languagePreference());
     $('loading').hidden = true;
   } catch (error) {
     console.error(error);
     $('wizard').hidden = true;
-    const retry = element('button', 'primary', '다시 시도');
-    retry.onclick = start;
-    $('loading').replaceChildren('질문을 불러오지 못했어요. 연결을 확인해 주세요.', retry);
+    $('language-picker').hidden = true;
+    const retry = $('reload');
+    if (t) {
+      retry.textContent = t('app.retry');
+      $('loading').prepend(t('app.loadError'));
+    }
+    retry.onclick = () => location.reload();
+    retry.hidden = false;
   }
 }
 

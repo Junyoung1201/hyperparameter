@@ -14,7 +14,7 @@ test('Questions have unique IDs, supported controls and valid defaults', () => {
   assert.equal(new Set(questions.map(q => q.id)).size, questions.length);
   for (const q of questions) {
     assert.ok(q.id && q.title);
-    assert.ok(['choice', 'number', 'select'].includes(q.type));
+    assert.ok(['choice', 'number', 'select', 'gpu'].includes(q.type));
     if (q.type === 'number') {
       for (const count of q.presets ?? []) assert.ok(q.min <= count && count <= q.max);
       continue;
@@ -34,7 +34,7 @@ test('All model and purpose profiles work at VRAM, image count and resolution bo
       for (const gpu of options('gpu')) {
         for (const size of options('size')) {
           for (const images of counts) {
-            const result = recommend({ model, goal, gpu, size, images }, training);
+            const result = recommend({ model, goal, gpu: [gpu], size, images }, training);
             assert.ok(result.rank > 0 && result.alpha > 0 && result.lr > 0);
             assert.ok(result.resolution <= size.resolution && result.resolution > 0);
             assert.ok(result.epochs >= 1);
@@ -56,7 +56,7 @@ test('A smaller GPU reduces the batch while preserving effective batch and train
     goal: options('goal').find(g => g.id === 'identity'),
     images: 100, size: options('size').find(s => s.id === 'large')
   };
-  const run = vram => recommend({ ...base, gpu: { vram } }, training);
+  const run = vram => recommend({ ...base, gpu: [{ vram }] }, training);
   const small = run(8);
   const large = run(24);
   assert.equal(small.steps, large.steps);
@@ -64,4 +64,43 @@ test('A smaller GPU reduces the batch while preserving effective batch and train
   assert.ok(small.batch < large.batch && small.accumulation > large.accumulation);
   assert.ok(small.resolution < large.resolution);
   assert.ok(run(6).lowMemory && !small.lowMemory);
+});
+
+const parallelRun = (memory, images = 100, model = models[0]) => recommend({
+  model, goal: options('goal')[0], size: options('size').find(s => s.id === 'large'),
+  images, gpu: memory.map(vram => ({ vram }))
+}, training);
+
+test('16GB + 16GB retains the 16GB memory budget and shares the effective batch', () => {
+  const single = parallelRun([16]);
+  const pair = parallelRun([16, 16]);
+  assert.equal(pair.minVram, 16);
+  assert.equal(pair.batch, 1);
+  assert.equal(pair.gpuCount, 2);
+  assert.equal(pair.accumulation, 1);
+  assert.equal(single.accumulation, 2);
+  assert.equal(pair.steps, single.steps);
+  assert.equal(pair.effectiveBatch, 2);
+  assert.equal(parallelRun([32]).batch, 2);
+  assert.equal(parallelRun([16, 16], 30).steps, Math.ceil(parallelRun([16], 30).steps / 2));
+});
+
+test('Mixed cards use the smallest VRAM tier in either order and preserve warnings', () => {
+  for (const model of models) {
+    assert.equal(parallelRun([24, 8], 100, model).resolution, parallelRun([8], 100, model).resolution);
+    assert.equal(parallelRun([8, 24], 100, model).minVram, 8);
+    assert.ok(parallelRun([32, 0], 100, model).lowMemory);
+  }
+});
+
+test('Actual global batch and step count remain consistent for uneven device counts', () => {
+  for (const count of [1, 2, 3, 4, 6, 8]) {
+    for (const images of [1, 49, 50, 299, 300, 1024, 100000]) {
+      const result = parallelRun(Array(count).fill(16), images);
+      assert.equal(result.effectiveBatch, count * result.batch * result.accumulation);
+      assert.equal(result.epochs, result.steps * result.effectiveBatch / images);
+      assert.ok(Number.isInteger(result.accumulation) && result.accumulation >= 1);
+      assert.ok(result.epochs >= 1 && result.saveEvery >= 1);
+    }
+  }
 });

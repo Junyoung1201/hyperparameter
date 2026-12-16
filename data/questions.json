@@ -1,82 +1,60 @@
 [
-  {
-    "id": "model",
-    "type": "choice",
-    "title": "어떤 모델로 LoRA를 학습할까요?",
-    "source": "models",
-    "default": "z-image"
-  },
+  { "id": "model", "type": "choice", "title": "@model.title", "source": "models", "default": "z-image" },
   {
     "id": "goal",
     "type": "choice",
-    "title": "무엇을 학습하고 싶으세요?",
+    "title": "@goal.title",
     "options": [
-      {
-        "id": "identity",
-        "label": "인물이나 캐릭터",
-        "description": "얼굴이나 외형의 특징을 일관되게 표현해요.",
-        "tip": "같은 인물의 표정과 시점, 배경을 다양하게 섞어 주세요. 옷이나 배경처럼 바뀌어야 하는 특징은 캡션에 적어 주세요."
-      },
-      {
-        "id": "style",
-        "label": "그림체나 스타일",
-        "description": "색감, 질감, 선의 느낌을 재현해요.",
-        "tip": "소재가 서로 다른 이미지를 골라 주세요. 캡션에 피사체와 구도를 설명하면 특정 대상과 스타일이 한데 묶이는 현상을 줄일 수 있어요."
-      },
-      {
-        "id": "object",
-        "label": "사물이나 제품",
-        "description": "특정 물건의 모양과 디테일을 살려요.",
-        "tip": "다른 각도와 거리에서 찍은 사진을 섞어 주세요. 제품의 모양이 처음 보는 배경에서도 유지되는지 확인해 보세요."
-      },
-      {
-        "id": "scene",
-        "label": "배경이나 공간",
-        "description": "장소의 구조와 분위기를 담아요.",
-        "tip": "전체 풍경과 가까이서 본 세부 장면을 함께 써 보세요. 시간대와 조명처럼 바꾸고 싶은 요소는 캡션에 적어 주세요."
-      }
+      { "id": "identity", "label": "@goal.identity.label", "description": "@goal.identity.description", "tip": "@goal.identity.tip" },
+      { "id": "style", "label": "@goal.style.label", "description": "@goal.style.description", "tip": "@goal.style.tip" },
+      { "id": "object", "label": "@goal.object.label", "description": "@goal.object.description", "tip": "@goal.object.tip" },
+      { "id": "scene", "label": "@goal.scene.label", "description": "@goal.scene.description", "tip": "@goal.scene.tip" }
     ]
   },
   {
     "id": "images",
     "type": "number",
-    "title": "학습할 이미지는 몇 장인가요?",
-    "hint": "중복을 제외한 원본 개수만 입력해 주세요.",
-    "unit": "장",
+    "title": "@images.title",
+    "hint": "@images.hint",
+    "unit": "@images.unit",
     "min": 1,
     "max": 1000000,
     "presets": [10, 30, 50, 100],
-    "placeholder": "이미지 개수",
-    "error": "이미지 개수는 1부터 1,000,000 사이의 정수로 입력해 주세요."
+    "placeholder": "@images.placeholder",
+    "error": "@images.error",
+    "presetLabel": "@images.preset"
   },
   {
     "id": "gpu",
-    "type": "select",
-    "title": "어떤 GPU를 사용하세요?",
-    "hint": "NVIDIA GPU 한 장의 메모리(VRAM)를 기준으로 해요. 해당 용량이 없다면 한 단계 낮춰 골라 주세요.",
-    "placeholder": "GPU를 선택해 주세요",
+    "type": "gpu",
+    "title": "@gpu.title",
+    "hint": "@gpu.hint",
+    "placeholder": "@gpu.placeholder",
+    "addLabel": "@gpu.add",
+    "error": "@gpu.error",
+    "parallelHint": "@gpu.hintDDP",
     "options": [
-      { "id": "low", "label": "8GB 미만", "vram": 0 },
-      { "id": "8", "label": "8GB · RTX 3060 Ti, 3070, 4060 등", "vram": 8 },
-      { "id": "10", "label": "10GB · RTX 3080 10GB 등", "vram": 10 },
-      { "id": "12", "label": "12GB · RTX 3060 12GB, 4070, 5070 등", "vram": 12 },
-      { "id": "16", "label": "16GB · RTX 4080, 5070 Ti, 5080 등", "vram": 16 },
-      { "id": "24", "label": "24GB · RTX 3090, 4090 등", "vram": 24 },
-      { "id": "32", "label": "32GB · RTX 5090 등", "vram": 32 },
-      { "id": "48", "label": "48GB · RTX A6000, L40S 등", "vram": 48 },
-      { "id": "80", "label": "80GB 이상 · A100 80GB, H100 80GB 등", "vram": 80 }
+      { "id": "low", "label": "@gpu.low", "vram": 0, "devices": [] },
+      { "id": "8", "label": "8GB", "vram": 8, "devices": ["RTX 3060 Ti", "RTX 3070", "RTX 4060", "RTX 5060 Ti"] },
+      { "id": "10", "label": "10GB", "vram": 10, "devices": ["RTX 3080"] },
+      { "id": "12", "label": "12GB", "vram": 12, "devices": ["RTX 3060", "RTX 4070", "RTX 5070"] },
+      { "id": "16", "label": "16GB", "vram": 16, "devices": ["RTX 4080", "RTX 5060 Ti", "RTX 5070 Ti", "RTX 5080"] },
+      { "id": "24", "label": "24GB", "vram": 24, "devices": ["RTX 3090", "RTX 4090"] },
+      { "id": "32", "label": "32GB", "vram": 32, "devices": ["RTX 5090"] },
+      { "id": "48", "label": "48GB", "vram": 48, "devices": ["RTX A6000", "L40S"] },
+      { "id": "80", "label": "@gpu.high", "vram": 80, "devices": ["A100", "H100"] }
     ]
   },
   {
     "id": "size",
     "type": "choice",
-    "title": "원본 해상도는 어느 정도인가요?",
-    "hint": "짧은 변을 기준으로 가장 흔한 크기를 골라 주세요.",
+    "title": "@size.title",
+    "hint": "@size.hint",
     "options": [
-      { "id": "small", "label": "768px 미만", "resolution": 512, "tip": "짧은 변이 512px보다 작다면 원본을 크게 늘리기 전에 흐릿하거나 깨진 부분이 없는지 확인해 주세요." },
-      { "id": "medium", "label": "768px 이상 ~ 1,024px 미만", "resolution": 768 },
-      { "id": "large", "label": "1,024px 이상", "resolution": 1024 },
-      { "id": "unsure", "label": "잘 모르겠어요", "resolution": 768, "tip": "우선 768px을 기준으로 잡았어요. 원본이 그보다 작다면 학습 해상도도 낮춰 보세요." }
+      { "id": "small", "label": "@size.small", "resolution": 512, "tip": "@size.smallTip" },
+      { "id": "medium", "label": "@size.medium", "resolution": 768 },
+      { "id": "large", "label": "@size.large", "resolution": 1024 },
+      { "id": "unsure", "label": "@size.unsure", "resolution": 768, "tip": "@size.unsureTip" }
     ]
   }
 ]

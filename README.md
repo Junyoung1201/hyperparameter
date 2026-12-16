@@ -2,7 +2,7 @@
 
 [사이트 열기](https://junyoung1201.github.io/hyperparameter/)
 
-모델, 학습 목적, 이미지 수, GPU 메모리와 원본 해상도에 맞춰 첫 실험에 쓸 LoRA 설정을 제안합니다. 답변은 브라우저 메모리에서만 처리합니다. 단일 NVIDIA GPU와 bf16 지원 환경을 가정합니다.
+모델, 학습 목적, 이미지 수, GPU 메모리와 원본 해상도에 맞춰 첫 실험에 쓸 LoRA 설정을 제안합니다. 답변은 브라우저 메모리에서만 처리합니다. bf16을 지원하는 NVIDIA GPU를 기준으로 하며, 한 장 또는 여러 장을 사용하는 데이터 병렬 학습을 지원합니다.
 
 ## 실행과 배포
 
@@ -12,7 +12,23 @@
 
 - [질문 목록](data/questions.json)의 배열 순서가 화면 순서입니다. 고유한 `id`, `title`, `type`을 지정하세요. `choice`와 `select`는 `options`에 선택지를 넣고, `number`에는 범위와 단위, 빠른 입력값을 지정합니다. 선택지의 `tip`은 결과에 자동으로 표시됩니다.
 - 모델은 [학습 데이터](data/training.json)의 `models`에 추가합니다. 각 모델에 학습 도구와 출처, 목적별 `profiles`, VRAM별 `memory`를 지정합니다. 새 목적을 추가하면 모든 모델의 `profiles`에도 같은 ID를 추가하세요. `image`는 선택 사항입니다.
-- `memory`와 `dataset.batches`는 `from` 오름차순으로 작성합니다. 실제 배치 크기는 유효 배치 크기를 나누어떨어지게 설정하세요. 새로운 질문이 계산식 자체를 바꾸는 경우 [추천 함수](recommend.js)도 수정하세요.
+- `memory`와 `dataset.batches`는 `from` 오름차순으로 작성합니다. 각 모델의 배치 크기는 GPU 한 장 기준입니다. GPU 목록과 VRAM 용량은 `gpu` 질문의 `options`에서 관리합니다. 새로운 질문이 계산식 자체를 바꾸는 경우 [추천 함수](recommend.js)도 수정하세요.
+
+## 언어 설정
+
+[한국어](https://junyoung1201.github.io/hyperparameter/?lang=ko) · [English](https://junyoung1201.github.io/hyperparameter/?lang=en) · [日本語](https://junyoung1201.github.io/hyperparameter/?lang=ja) · [简体中文](https://junyoung1201.github.io/hyperparameter/?lang=zh)
+
+처음 방문하면 브라우저의 선호 언어 목록에서 지원하는 첫 언어를 사용합니다. 언어를 찾지 못하면 한국어로 표시합니다. 링크의 `?lang=` 값이 가장 우선이며, 지구본에서 직접 고른 언어는 이 브라우저에 저장됩니다. ‘브라우저 언어’를 선택하면 저장된 언어가 지워집니다.
+
+1. [번역 파일](data/langs.json)의 `languages` 아래에 새 언어 코드와 해당 언어로 쓴 `name`, 번역한 `messages`를 넣습니다. 예를 들어 프랑스어는 `fr`을 사용합니다. 언어 메뉴와 브라우저 감지에 자동으로 반영됩니다.
+2. 중괄호 안의 변수 이름은 유지합니다. 질문과 추천 데이터에서 번역을 참조할 때는 `@model.title`처럼 앞에 `@`를 붙입니다. 번역이 없으면 기본 언어의 해당 항목을 사용합니다.
+3. `node --test`로 모든 언어의 번역 키와 변수, 언어에 따른 추천값 일관성을 검사합니다.
+
+## 여러 GPU 사용
+
+한 학습 작업에 실제로 참여하는 카드만 한 장씩 추가합니다. [PyTorch 데이터 병렬 학습(DDP)](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html)처럼 GPU마다 모델 사본을 올리고 GPU당 배치 크기가 같다고 가정합니다. RTX 5080 16GB와 RTX 5060 Ti 16GB는 16GB 기준으로 계산하며, 24GB와 12GB의 조합은 12GB 기준으로 계산합니다. [FSDP](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html)처럼 모델을 분할하는 방식은 별도 메모리 추정이 필요합니다.
+
+[유효 배치 크기](https://huggingface.co/docs/transformers/main_classes/trainer)는 GPU당 배치 크기 × GPU 수 × 그래디언트 누적 횟수입니다. 데이터 규모별 목표 배치를 GPU 수로 나누어 가까운 정수로 맞추되 GPU마다 최소 한 장씩 처리합니다. 실제 유효 배치 크기로 스텝 수와 에포크를 다시 계산합니다.
 
 ## 추천 기준
 
