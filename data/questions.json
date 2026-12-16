@@ -1,5 +1,5 @@
 [
-  { "id": "model", "type": "choice", "title": "@model.title", "source": "models", "default": "z-image" },
+  { "id": "model", "type": "choice", "title": "@model.title", "source": "models", "default": "z-image", "families": "families" },
   {
     "id": "goal",
     "type": "choice",

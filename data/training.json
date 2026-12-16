@@ -106,6 +106,126 @@
         { "from": 16, "resolution": 1024, "batch": 2 },
         { "from": 24, "resolution": 1024, "batch": 4 }
       ]
+    },
+    {
+      "id": "flux-dev",
+      "label": "FLUX.1 Dev",
+      "family": "flux",
+      "trainer": "sd-scripts",
+      "url": "https://github.com/kohya-ss/sd-scripts/blob/main/docs/flux_train_network.md",
+      "sampling": "flux_shift",
+      "target": "DiT · networks.lora_flux",
+      "tip": "@dev.setup",
+      "profiles": {
+        "identity": { "rank": 16, "alpha": 1, "lr": 0.0001, "exposureScale": 1 },
+        "style": { "rank": 32, "alpha": 1, "lr": 0.0001, "exposureScale": 1.15 },
+        "object": { "rank": 16, "alpha": 1, "lr": 8e-05, "exposureScale": 0.85 },
+        "scene": { "rank": 16, "alpha": 1, "lr": 8e-05, "exposureScale": 1.05 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "@dev.low" },
+        { "from": 12, "resolution": 768, "batch": 1, "tip": "@dev.mid" },
+        { "from": 16, "resolution": 1024, "batch": 1, "tip": "@dev.high" },
+        { "from": 24, "resolution": 1024, "batch": 2 },
+        { "from": 48, "resolution": 1024, "batch": 4 }
+      ]
+    },
+    {
+      "id": "flux-klein-4b",
+      "label": "FLUX.2 Klein Base 4B",
+      "family": "flux",
+      "trainer": "Musubi Tuner",
+      "url": "https://github.com/kohya-ss/musubi-tuner/blob/main/docs/flux_2.md",
+      "sampling": "flux2_shift",
+      "target": "DiT · networks.lora_flux_2",
+      "tip": "@klein.setup",
+      "profiles": {
+        "identity": { "rank": 32, "alpha": 1, "lr": 0.0001, "exposureScale": 0.95 },
+        "style": { "rank": 32, "alpha": 1, "lr": 8e-05, "exposureScale": 1.1 },
+        "object": { "rank": 16, "alpha": 1, "lr": 0.0001, "exposureScale": 0.8 },
+        "scene": { "rank": 32, "alpha": 1, "lr": 8e-05, "exposureScale": 1 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "@klein.low" },
+        { "from": 8, "resolution": 768, "batch": 1, "tip": "@klein.low" },
+        { "from": 12, "resolution": 1024, "batch": 1, "tip": "@klein.mid" },
+        { "from": 16, "resolution": 1024, "batch": 2 },
+        { "from": 32, "resolution": 1024, "batch": 4 }
+      ]
+    },
+    {
+      "id": "sdxl",
+      "label": "SDXL 1.0 Base",
+      "family": "sd",
+      "trainer": "sd-scripts",
+      "url": "https://github.com/kohya-ss/sd-scripts/blob/main/docs/sdxl_train_network.md",
+      "sampling": "@xl.sampling",
+      "target": "U-Net · networks.lora",
+      "tip": "@xl.setup",
+      "profiles": {
+        "identity": { "rank": 32, "alpha": 16, "lr": 0.0001, "exposureScale": 1 },
+        "style": { "rank": 32, "alpha": 16, "lr": 8e-05, "exposureScale": 1.15 },
+        "object": { "rank": 16, "alpha": 8, "lr": 0.0001, "exposureScale": 0.85 },
+        "scene": { "rank": 32, "alpha": 16, "lr": 8e-05, "exposureScale": 1.05 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "@xl.low" },
+        { "from": 8, "resolution": 768, "batch": 1, "tip": "@xl.low" },
+        { "from": 12, "resolution": 1024, "batch": 1 },
+        { "from": 16, "resolution": 1024, "batch": 2 },
+        { "from": 24, "resolution": 1024, "batch": 4 }
+      ]
+    },
+    {
+      "id": "illustrious",
+      "label": "Illustrious XL",
+      "family": "sd",
+      "trainer": "sd-scripts",
+      "url": "https://github.com/kohya-ss/sd-scripts/blob/main/docs/sdxl_train_network.md",
+      "sampling": "@xl.sampling",
+      "target": "U-Net · networks.lora",
+      "tip": "@illustrious.setup",
+      "profiles": {
+        "identity": { "rank": 16, "alpha": 8, "lr": 0.0001, "exposureScale": 0.9 },
+        "style": { "rank": 32, "alpha": 16, "lr": 8e-05, "exposureScale": 1.05 },
+        "object": { "rank": 16, "alpha": 8, "lr": 8e-05, "exposureScale": 0.8 },
+        "scene": { "rank": 32, "alpha": 16, "lr": 8e-05, "exposureScale": 1 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "@xl.low" },
+        { "from": 8, "resolution": 768, "batch": 1, "tip": "@xl.low" },
+        { "from": 12, "resolution": 1024, "batch": 1 },
+        { "from": 16, "resolution": 1024, "batch": 2 },
+        { "from": 24, "resolution": 1024, "batch": 4 }
+      ]
+    },
+    {
+      "id": "qwen-image",
+      "label": "Qwen-Image",
+      "image": "./assets/families.webp",
+      "position": "right",
+      "trainer": "Musubi Tuner",
+      "url": "https://github.com/kohya-ss/musubi-tuner/blob/main/docs/qwen_image.md",
+      "sampling": "shift · 2.2",
+      "target": "DiT · networks.lora_qwen_image",
+      "tip": "@qwen.setup",
+      "profiles": {
+        "identity": { "rank": 16, "alpha": 1, "lr": 5e-05, "exposureScale": 1 },
+        "style": { "rank": 32, "alpha": 1, "lr": 5e-05, "exposureScale": 1.15 },
+        "object": { "rank": 16, "alpha": 1, "lr": 4e-05, "exposureScale": 0.85 },
+        "scene": { "rank": 16, "alpha": 1, "lr": 4e-05, "exposureScale": 1.05 }
+      },
+      "memory": [
+        { "from": 0, "resolution": 512, "batch": 1, "tip": "@qwen.low", "warning": "@qwen.warning" },
+        { "from": 16, "resolution": 768, "batch": 1, "tip": "@qwen.mid" },
+        { "from": 24, "resolution": 1024, "batch": 1, "tip": "@qwen.mid" },
+        { "from": 48, "resolution": 1024, "batch": 1, "tip": "@qwen.high" },
+        { "from": 80, "resolution": 1024, "batch": 2 }
+      ]
     }
+  ],
+  "families": [
+    { "id": "flux", "label": "FLUX", "image": "./assets/families.webp", "position": "left" },
+    { "id": "sd", "label": "Stable Diffusion", "image": "./assets/families.webp", "position": "center" }
   ]
 }

@@ -104,3 +104,34 @@ test('Actual global batch and step count remain consistent for uneven device cou
     }
   }
 });
+
+test('Model families refer to visible variants and each preset has a trainer and full VRAM table', () => {
+  const families = training[question('model').families];
+  const familyIds = new Set(families.map(family => family.id));
+  assert.equal(familyIds.size, families.length);
+  for (const family of families) {
+    assert.ok(family.label && models.some(model => model.family === family.id));
+  }
+  for (const model of models) {
+    if (model.family) assert.ok(familyIds.has(model.family), model.id);
+    assert.ok(model.trainer && model.target && model.sampling);
+    assert.equal(new URL(model.url).protocol, 'https:');
+    assert.equal(model.memory[0].from, 0);
+    for (let i = 1; i < model.memory.length; i++) {
+      assert.ok(model.memory[i].from > model.memory[i - 1].from);
+    }
+  }
+});
+
+test('New variants use independent presets and Qwen-Image checks per-device memory', () => {
+  const byId = id => models.find(model => model.id === id);
+  const run = (id, cards) => parallelRun(cards, 100, byId(id));
+  assert.equal(byId('flux-dev').sampling, 'flux_shift');
+  assert.equal(byId('flux-klein-4b').sampling, 'flux2_shift');
+  assert.equal(run('sdxl', [16]).alpha, 16);
+  assert.equal(run('illustrious', [16]).alpha, 8);
+  assert.equal(run('qwen-image', [16, 12]).warning, '@qwen.warning');
+  assert.equal(run('qwen-image', [16, 16]).warning, '');
+  assert.equal(run('qwen-image', [16, 16]).resolution, 768);
+  assert.equal(run('qwen-image', [32]).resolution, 1024);
+});

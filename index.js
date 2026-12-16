@@ -4,6 +4,7 @@ import { interpolate, localize, matchLanguage, translator } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const format = value => value.toLocaleString(language, { maximumFractionDigits: 1 });
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let catalog, sourceData, language, t;
 let questions, training;
 let step = 0;
@@ -21,31 +22,107 @@ function message(id, text) {
   $(id).hidden = !text;
 }
 
+function appendOptionContent(container, option) {
+  if (option.image) {
+    const image = element('span', 'thumbnail');
+    image.style.backgroundImage = `url("${option.image}")`;
+    image.style.backgroundPosition = option.position || 'center';
+    container.append(image);
+  }
+  const name = element('span', 'option-label', option.label);
+  if (option.description) {
+    name.append(element('span', 'description', option.description));
+  }
+  container.append(name);
+}
+
+function radioChoice(question, option, value) {
+  const label = element('label', 'choice');
+  const radio = element('input');
+  Object.assign(radio, {
+    type: 'radio', name: question.id, required: true,
+    value: option.id, checked: value === option.id
+  });
+  label.append(radio);
+  appendOptionContent(label, option);
+  label.append(element('span', 'check'));
+  return label;
+}
+
+// Animate the content, keeping the native summary keyboard behavior and open state.
+function setExpanded(details, expanded) {
+  const panel = details.lastElementChild;
+  const start = details.open ? panel.getBoundingClientRect().height : 0;
+  panel.getAnimations().forEach(animation => animation.cancel());
+  if (reducedMotion.matches) {
+    details.open = expanded;
+    return;
+  }
+  details.open = true;
+  details.classList.toggle('closing', !expanded);
+  const motion = panel.animate([
+    { height: start + 'px', opacity: expanded ? 0.25 : 1 },
+    { height: (expanded ? panel.scrollHeight : 0) + 'px', opacity: expanded ? 1 : 0 }
+  ], { duration: 210, easing: 'cubic-bezier(.22,.7,.22,1)' });
+  motion.onfinish = () => {
+    details.open = expanded;
+    details.classList.remove('closing');
+  };
+}
+
+function toggleDisclosure(event) {
+  const summary = event.target.closest('summary');
+  if (!summary) return;
+  event.preventDefault();
+  const details = summary.parentElement;
+  const opening = !details.open || details.classList.contains('closing');
+  if (opening && details.classList.contains('family')) {
+    for (const sibling of details.parentElement.querySelectorAll('.family[open]')) {
+      if (sibling !== details) setExpanded(sibling, false);
+    }
+  }
+  setExpanded(details, opening);
+}
+
 function choices(question, value) {
   const group = element('div', 'options');
   group.setAttribute('role', 'radiogroup');
   group.setAttribute('aria-labelledby', 'question');
   group.setAttribute('aria-describedby', 'hint error');
+  const families = new Map();
+  if (question.families) group.classList.add('models');
   for (const option of question.options) {
-    const label = element('label', 'choice');
-    const radio = element('input');
-    Object.assign(radio, {
-      type: 'radio', name: question.id, required: true,
-      value: option.id, checked: value === option.id
-    });
-    label.append(radio);
-    if (option.image) {
-      const image = element('span', 'thumbnail');
-      image.style.backgroundImage = `url("${option.image}")`;
-      image.style.backgroundPosition = option.position || 'center';
-      label.append(image);
+    const choice = radioChoice(question, option, value);
+    if (!option.family) {
+      group.append(choice);
+      continue;
     }
-    const name = element('span', 'option-label', option.label);
-    if (option.description) {
-      name.append(element('span', 'description', option.description));
+
+    let family = families.get(option.family);
+    if (!family) {
+      const metadata = question.families.find(item => item.id === option.family);
+      family = element('details', 'family');
+      family.dataset.family = metadata.id;
+      const summary = element('summary');
+      appendOptionContent(summary, metadata);
+      summary.append(element('span', 'selected-model'));
+      family.append(summary, element('div', 'variants'));
+      families.set(metadata.id, family);
+      group.append(family);
     }
-    label.append(name, element('span', 'check'));
-    group.append(label);
+    family.lastElementChild.append(choice);
+  }
+
+  function updateSelection() {
+    for (const family of families.values()) {
+      const checked = family.querySelector('input:checked');
+      const selected = question.options.find(option => option.id === checked?.value);
+      family.querySelector('.selected-model').textContent = selected?.label ?? '';
+    }
+  }
+  if (families.size) {
+    group.addEventListener('input', updateSelection);
+    updateSelection();
   }
   return group;
 }
@@ -242,7 +319,7 @@ function renderResult() {
     [t('setting.checkpoint'), t(config.gradientCheckpointing ? 'value.on' : 'value.off')]
   ];
   $('summary').textContent = summary;
-  message('warning', config.lowMemory && config.lowMemoryWarning);
+  message('warning', config.warning);
   $('advanced').open = false;
   for (const [id, rows] of Object.entries({ highlights, settings: basic, extra })) {
     $(id).replaceChildren(...rows.map(([label, value]) => {
@@ -266,6 +343,7 @@ function renderResult() {
 }
 
 function show(index, focus = true) {
+  const direction = index < step ? -1 : 1;
   step = index;
   const finished = step === questions.length;
   $('wizard').hidden = finished;
@@ -275,6 +353,14 @@ function show(index, focus = true) {
   if (focus) {
     $(finished ? 'result-title' : 'question').focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    if (!reducedMotion.matches) {
+      const page = $(finished ? 'result' : 'step');
+      page.getAnimations().forEach(animation => animation.cancel());
+      page.animate([
+        { opacity: 0, transform: `translateX(${direction * 14}px)` },
+        { opacity: 1, transform: 'translateX(0)' }
+      ], { duration: 230, easing: 'cubic-bezier(.2,.65,.25,1)' });
+    }
   }
 }
 
@@ -359,15 +445,22 @@ function applyLanguage(preference) {
   ({ questions, training } = localize(sourceData, t));
   for (const q of questions) {
     if (q.source) q.options = training[q.source];
+    if (q.families) q.families = training[q.families];
     if (q.type === 'gpu') q.options = gpuOptions(q.options);
   }
   const expanded = $('advanced').open;
+  const openFamily = $('answers').querySelector('.family[open]')?.dataset.family;
   const invalid = !$('error').hidden;
   show(step, false);
   if (invalid && step < questions.length) {
     message('error', questions[step].error || t('app.required'));
   }
   if (step === questions.length) $('advanced').open = expanded;
+  if (openFamily) {
+    for (const family of $('answers').querySelectorAll('.family')) {
+      family.open = family.dataset.family === openFamily;
+    }
+  }
 }
 
 function changeLanguage() {
@@ -395,6 +488,7 @@ async function start() {
       throw questionData.reason || modelData.reason;
     }
     sourceData = { questions: questionData.value, training: modelData.value };
+    document.querySelector('main').addEventListener('click', toggleDisclosure);
     $('wizard').onsubmit = next;
     $('answers').oninput = remember;
     $('back').onclick = $('edit').onclick = () => show(step - 1);

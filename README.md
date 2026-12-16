@@ -12,7 +12,12 @@
 
 - [질문 목록](data/questions.json)의 배열 순서가 화면 순서입니다. 고유한 `id`, `title`, `type`을 지정하세요. `choice`와 `select`는 `options`에 선택지를 넣고, `number`에는 범위와 단위, 빠른 입력값을 지정합니다. 선택지의 `tip`은 결과에 자동으로 표시됩니다.
 - 모델은 [학습 데이터](data/training.json)의 `models`에 추가합니다. 각 모델에 학습 도구와 출처, 목적별 `profiles`, VRAM별 `memory`를 지정합니다. 새 목적을 추가하면 모든 모델의 `profiles`에도 같은 ID를 추가하세요. `image`는 선택 사항입니다.
+- 같은 계열은 `families`에 표시 이름과 이미지를 정의하고 각 모델의 `family`에 해당 ID를 적습니다. 첫 번째 소속 모델이 나타나는 자리에 접이식 그룹이 생깁니다. 모델별 추천값은 개별 항목에서 관리합니다.
 - `memory`와 `dataset.batches`는 `from` 오름차순으로 작성합니다. 각 모델의 배치 크기는 GPU 한 장 기준입니다. GPU 목록과 VRAM 용량은 `gpu` 질문의 `options`에서 관리합니다. 새로운 질문이 계산식 자체를 바꾸는 경우 [추천 함수](recommend.js)도 수정하세요.
+
+## 화면 전환
+
+모델 그룹과 세부 설정은 접고 펼칠 수 있습니다. 질문이 바뀔 때는 이동 방향에 맞춰 짧게 전환합니다. 드롭다운은 [사용자 지정 select](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select)를 지원하는 브라우저에서 열고 닫을 때 애니메이션을 표시하고, 나머지 브라우저에서는 기본 선택 메뉴를 사용합니다. 기기의 동작 줄이기 설정을 따릅니다.
 
 ## 언어 설정
 
@@ -32,7 +37,16 @@
 
 ## 추천 기준
 
-[Z-Image용 Musubi Tuner](https://github.com/kohya-ss/musubi-tuner/blob/main/docs/zimage.md), [Krea 2용 Diffusers](https://github.com/huggingface/diffusers/blob/main/examples/dreambooth/README_krea2.md), [Anima용 sd-scripts](https://github.com/kohya-ss/sd-scripts/blob/main/docs/anima_train_network.md)의 LoRA 학습 예제를 참고했습니다.
+| 모델 | 참고한 LoRA 학습 예제 |
+| --- | --- |
+| Z-Image Base | [Musubi Tuner](https://github.com/kohya-ss/musubi-tuner/blob/main/docs/zimage.md) |
+| Krea 2 Raw | [Diffusers DreamBooth](https://github.com/huggingface/diffusers/blob/main/examples/dreambooth/README_krea2.md) |
+| Anima Base | [sd-scripts](https://github.com/kohya-ss/sd-scripts/blob/main/docs/anima_train_network.md) |
+| FLUX.1 Dev | [sd-scripts](https://github.com/kohya-ss/sd-scripts/blob/main/docs/flux_train_network.md) |
+| FLUX.2 Klein Base 4B | [Musubi Tuner](https://github.com/kohya-ss/musubi-tuner/blob/main/docs/flux_2.md) |
+| SDXL 1.0 Base | [sd-scripts](https://github.com/kohya-ss/sd-scripts/blob/main/docs/sdxl_train_network.md) |
+| Illustrious XL | [v0.1 모델 설명](https://huggingface.co/OnomaAIResearch/Illustrious-xl-early-release-v0)과 [SDXL 학습 예제](https://github.com/kohya-ss/sd-scripts/blob/main/docs/sdxl_train_network.md)를 바탕으로 조정 |
+| Qwen-Image | [Musubi Tuner](https://github.com/kohya-ss/musubi-tuner/blob/main/docs/qwen_image.md)의 기본 텍스트 이미지 생성 모델 |
 
 목적별 보정 계수와 VRAM별 배치 및 해상도, 데이터 규모별 학습량은 이 사이트의 추정치입니다. 실제 GPU에서 검증한 성능 수치나 메모리 보장값은 아닙니다.
 
@@ -42,7 +56,7 @@
 
 ## 리소스
 
-[Pretendard Variable](https://github.com/orioncactus/pretendard)은 [SIL Open Font License 1.1](assets/Pretendard-LICENSE.txt)에 따라 배포합니다. [선택지 이미지](assets/models.webp)는 내장 이미지 생성 도구로 만든 예시 일러스트로 각 모델의 출력 비교용이 아닙니다.
+[Pretendard Variable](https://github.com/orioncactus/pretendard)은 [SIL Open Font License 1.1](assets/Pretendard-LICENSE.txt)에 따라 배포합니다. [기존 선택지](assets/models.webp)와 [추가 선택지](assets/families.webp)의 이미지는 내장 이미지 생성 도구로 만든 예시 일러스트로 각 모델의 출력 비교용이 아닙니다.
 
 <details>
 <summary>선택지 이미지 생성 프롬프트</summary>
@@ -51,5 +65,15 @@ Create a single edge-to-edge, ultra-wide 3:1 triptych artwork to use as a three-
 LEFT SQUARE: cinematic, photoreal 35mm fashion portrait, head and shoulders full frame, striking adult Korean woman looking back over her shoulder, windswept glossy dark bob, natural warm sun-kissed skin, white top, soft blue sky and sunlit sea bokeh, gentle light, warm rim highlights. Face centered in left square and prominent.
 MIDDLE SQUARE: dreamlike high-end editorial nature photograph of a beautiful orange-red Iceland poppy, translucent vivid vermilion petals with yellow stamens and gracefully curved green stem, against a simple warm pale peach background, soft directional sunlight. One iconic flower fills the square, flower head tilted slightly in side view, centered in middle square. Luscious color and fine real texture, no text.
 RIGHT SQUARE: beautifully drawn Japanese anime film still, close portrait of an original young adult female sky explorer with windblown silvery lavender hair, blue eyes, navy collar, three-quarter profile facing left in soft sunlight against saturated azure blue sky and bright clouds. Intricate clean linework and expressive fine cel shading. Face centered within right square. Whole composition must be one very wide image of three equally wide panels. No typography.
+
+</details>
+
+<details>
+<summary>FLUX, Stable Diffusion, Qwen-Image 선택지 이미지 생성 프롬프트</summary>
+
+Create a single ultra-wide 3:1 triptych artwork as a three-cell thumbnail sprite for a Korean image model selection UI. Three equal square panels in one horizontal row, each square full bleed, touching the next with vertical cuts exactly at one third and two thirds. NO borders, gaps, frames, rounded corners or watermarks. Each square must be a striking standalone image, bold, vivid, readable as a tiny app thumbnail.
+LEFT SQUARE: Cinematic photoreal automotive editorial photograph of a glossy cherry red 1970s retro-futurist sports coupe at a dramatic front three-quarter angle. Low slung, beautiful round lights, no logos. Windy pale sandstone desert sunlit hills, blue sky. Large clean silhouette of a red car fills most of the square.
+MIDDLE SQUARE: a gorgeous painterly fantasy matte painting, an iconic soaring, slender ivory castle with high spires on a green mountain ridge in the Alps, towering pink and peach clouds and violet mountains behind it at magical golden sunset. Centered castle fills the middle square, high contrast, lush atmospheric depth.
+RIGHT SQUARE: well-designed bold contemporary screenprinted citrus poster, one large bright yellow lemon with short dark green leaf over a flat rich teal background, slightly angled, with the word "LEMON" in very large bold cream-colored condensed sans serif across the top. Clean 1960s graphic design. Lemon fills most of its own square. No other type or lettering anywhere on the triptych. Each panel distinctly different, do not merge. The entire artwork is three times as wide as its height.
 
 </details>

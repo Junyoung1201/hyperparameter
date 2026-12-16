@@ -430,6 +430,157 @@ dd { text-align: right; font-weight: 630; }
   #wizard { padding-top: calc(54px + env(safe-area-inset-top)); }
   #edit { flex-basis: 38%; }
 }
+/* Compact cards keep the six model families together on the first screen. */
+#wizard:has(.models) {
+  padding-block: max(24px, 5svh, env(safe-area-inset-top)) max(24px, 5svh, env(safe-area-inset-bottom));
+}
+#wizard:has(.models) .stage { padding-bottom: clamp(22px, 4svh, 36px); }
+#step:has(.models) .symbol { width: clamp(52px, 7.5svh, 70px); }
+#step:has(.models) h1 { margin-top: clamp(10px, 1.8svh, 18px); }
+#answers:has(.models) { margin-top: clamp(18px, 3svh, 28px); }
+.models {
+  --tile: clamp(36px, 5.6svh, 48px);
+  --row: calc(var(--tile) + 20px);
+  gap: clamp(8px, 1.25svh, 12px);
+}
+.models > .choice, .models .family > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--row);
+  padding: 10px 18px 10px 12px;
+  border-radius: 16px;
+}
+.models .thumbnail { width: var(--tile); border-radius: 10px; }
+.models .check { width: 22px; height: 22px; }
+.family {
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  transition: box-shadow .16s, background .16s;
+}
+.family > summary {
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.family > summary::-webkit-details-marker { display: none; }
+.family > summary::after {
+  content: "";
+  flex: none;
+  margin: -4px 6px 0 auto;
+  width: 9px;
+  height: 9px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.family > summary::after, #advanced summary::after, .select-wrap::after {
+  transition: transform .2s, margin .2s;
+}
+.family[open]:not(.closing) > summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.family:has(:checked) {
+  background: #f1f7ff;
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.family:has(:checked) > summary::after { border-color: var(--blue); }
+.selected-model { display: none; }
+.family:not([open]):has(:checked) .option-label { display: none; }
+.family:not([open]):has(:checked) .selected-model {
+  display: block;
+  color: var(--deep-blue);
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+.variants, #extra { overflow: clip; }
+.variants .choice {
+  min-height: 48px;
+  margin: 0 8px;
+  padding: 10px 11px 10px calc(var(--tile) + 18px);
+  box-shadow: none;
+  background: none;
+  border-radius: 10px;
+}
+.variants .choice:last-child { margin-bottom: 8px; }
+.variants .choice:has(:focus-visible) { outline-offset: -3px; }
+.variants .option-label { font-size: 1rem; }
+.variants .choice:has(:checked) .option-label { color: var(--deep-blue); }
+.variants .check { width: 20px; height: 20px; }
+#advanced.closing summary::after { transform: translate(-3px, 2px) rotate(45deg); }
+@media (hover: hover) {
+  .family:not(:has(:checked)) > summary:hover { background: #f5f8fb; }
+  .models .variants .choice:not(:has(:checked)):hover { background: #e9f1fb; box-shadow: none; }
+}
+@media (max-width: 620px) {
+  #wizard:has(.models) { padding-top: calc(52px + env(safe-area-inset-top)); }
+  .models > .choice, .models .family > summary { padding-right: 15px; gap: 12px; }
+}
+@media (max-height: 700px) {
+  .models { --tile: 34px; --row: 50px; gap: 7px; }
+  .models > .choice, .models .family > summary { padding-block: 8px; border-radius: 14px; }
+  .family { border-radius: 14px; }
+  .models .option-label { font-size: 1rem; }
+  #step:has(.models) .symbol { width: 48px; }
+  #answers:has(.models) { margin-top: 16px; }
+}
+@media (max-width: 375px) {
+  .variants .choice { padding-left: 12px; }
+  .family:not([open]):has(:checked) .selected-model { font-size: .9375rem; }
+}
+
+/* Use the browser's keyboard and touch semantics, including a native picker fallback. */
+.select-wrap:has(select:open)::after { transform: translateY(2px) rotate(225deg); }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select, select::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  select::picker(select) {
+    color: var(--ink);
+    background: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+    padding: 6px;
+    max-height: min(46dvh, 370px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 8px 28px #162e511a, 0 2px 6px #162e510a;
+    margin-block: 6px;
+    overscroll-behavior: contain;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity .16s, transform .18s, display .18s allow-discrete, overlay .18s allow-discrete;
+  }
+  select:open::picker(select) { opacity: 1; transform: translateY(0); }
+  @starting-style {
+    select:open::picker(select) { opacity: 0; transform: translateY(-6px); }
+  }
+  select option {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  select option:disabled { display: none; }
+  select option:hover, select option:focus-visible { background: var(--light); outline: none; }
+  select option:checked { background: #edf5ff; color: var(--deep-blue); }
+  select option::checkmark { order: 1; margin-left: auto; }
+  .language-picker select::picker(select) {
+    min-width: 214px;
+    inset-inline: auto anchor(right);
+    max-height: min(75dvh, 320px);
+  }
+  .gpu-row select::picker(select) {
+    width: min(calc(anchor-size(width) + 60px), 94vw);
+    min-width: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select::picker(select) { transition: none; }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -50,9 +50,10 @@ export function recommend(answers, { dataset, defaults }) {
     resolution < size.resolution && defaults.resolutionTip.replace('{resolution}', resolution)
   ].filter(Boolean);
 
+  const lowMemory = gpu.vram < defaults.memoryWarningBelow;
   return {
     ...defaults, ...profile, resolution, steps, epochs, saveEvery,
     batch, accumulation, effectiveBatch, tips, gpuCount, minVram: gpu.vram,
-    lowMemory: gpu.vram < defaults.memoryWarningBelow
+    lowMemory, warning: memory.warning || (lowMemory ? defaults.lowMemoryWarning : '')
   };
 }

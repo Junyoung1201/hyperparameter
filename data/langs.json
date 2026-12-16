@@ -115,7 +115,23 @@
         "k.highest": "메모리가 부족하면 배치 크기를 1로 낮추고 CPU 오프로딩을 켜 보세요.",
         "a.setup": "DiT만 학습하고 Qwen3 텍스트 인코더 출력과 VAE 잠재값은 캐시해 주세요. Alpha를 높인다면 학습률은 낮춰 보세요.",
         "a.low": "블록 스왑으로 일부 레이어를 CPU로 옮겨 보세요. Anima용 sd-scripts에서는 fp8_base를 사용할 수 없어요.",
-        "a.mid": "메모리가 부족하면 blocks_to_swap으로 일부 레이어를 CPU로 옮겨 보세요."
+        "a.mid": "메모리가 부족하면 blocks_to_swap으로 일부 레이어를 CPU로 옮겨 보세요.",
+        "dev.setup": "FLUX.1 Dev는 guidance_scale을 1.0, model_prediction_type을 raw로 설정해 보세요. 학습 전에 잠재값과 텍스트 인코더 출력을 캐시해 주세요.",
+        "dev.low": "T5XXL을 FP8로 불러오고 블록 스왑을 사용해 보세요. sd-scripts 예제에서는 8GB일 때 28개, 10GB일 때 22개 블록을 CPU로 옮겨요.",
+        "dev.mid": "12GB에서는 blocks_to_swap을 16으로 두고 AdamW 8-bit로 시작해 보세요.",
+        "dev.high": "16GB에서는 GPU당 배치를 1로 두고 blocks_to_swap으로 일부 블록을 CPU로 옮겨 보세요.",
+        "klein.setup": "비증류 Klein Base 4B 체크포인트를 선택하고 model_version을 klein-base-4b로 지정해 주세요. 타임스텝 가중치는 none으로 시작해 보세요.",
+        "klein.low": "DiT에는 fp8_base와 fp8_scaled를 함께 사용해 보세요. 캐시를 만들 때 메모리가 부족하면 fp8_text_encoder도 켜 보세요.",
+        "klein.mid": "메모리가 부족하면 blocks_to_swap으로 일부 블록을 CPU로 옮겨 보세요. 해상도가 768px보다 크다면 768px로 낮춰 보셔도 좋아요.",
+        "xl.sampling": "SDXL 기본값",
+        "xl.setup": "SDXL 1.0 Base에서 U-Net만 학습하는 설정이에요. network_train_unet_only를 켜고 잠재값과 두 텍스트 인코더의 출력을 캐시해 주세요.",
+        "xl.low": "저용량 GPU에서는 배치를 1로 두고 cache_latents와 cache_text_encoder_outputs를 켜 보세요. 텍스트 출력을 캐시하면 학습 중 캡션을 섞을 수 없어요.",
+        "illustrious.setup": "Illustrious XL v0.1을 기준으로 SDXL 학습 예제를 조정했어요. network_train_unet_only를 켜고, 바꾸고 싶은 의상과 배경은 일관된 태그로 구분해 주세요.",
+        "qwen.setup": "텍스트로 이미지를 생성하는 Qwen-Image 원본 모델 기준이에요. 잠재값과 텍스트 인코더 출력을 미리 캐시하고 weighting_scheme을 none으로 지정해 주세요.",
+        "qwen.warning": "Qwen-Image는 20B 모델이라 GPU당 VRAM이 16GB 미만이면 메모리 절약 옵션을 써도 학습이 어려울 수 있어요.",
+        "qwen.low": "텍스트 인코더를 캐시할 때 fp8_vl을 켜세요. DiT에는 fp8_base와 fp8_scaled를 함께 적용하고 CPU로 블록을 옮겨 메모리 사용량을 확인해 보세요.",
+        "qwen.mid": "DiT에 fp8_base와 fp8_scaled를 함께 적용해 보세요. 특히 16GB에서는 blocks_to_swap과 충분한 시스템 메모리가 필요할 수 있어요. 짧은 테스트로 먼저 확인해 주세요.",
+        "qwen.high": "메모리가 부족하면 gradient_checkpointing_cpu_offload로 중간 활성값을 CPU에 옮겨 보세요."
       }
     },
     "en": {
@@ -232,7 +248,23 @@
         "k.highest": "If memory runs short, set the per-GPU batch size to 1 and enable CPU offloading.",
         "a.setup": "Train only the DiT. Cache Qwen3 text encoder outputs and VAE latents. If you raise Alpha, try a lower learning rate.",
         "a.low": "Use block swapping to move some layers to the CPU. Anima in sd-scripts does not support fp8_base.",
-        "a.mid": "If VRAM runs short, use blocks_to_swap to move some layers to the CPU."
+        "a.mid": "If VRAM runs short, use blocks_to_swap to move some layers to the CPU.",
+        "dev.setup": "For FLUX.1 Dev, start with guidance_scale 1.0 and model_prediction_type raw. Cache latents and text encoder outputs before training.",
+        "dev.low": "Try FP8 for T5XXL and swap blocks to the CPU. The sd-scripts guide suggests 28 blocks for 8GB or 22 for 10GB.",
+        "dev.mid": "On a 12GB card, try blocks_to_swap 16 with 8-bit AdamW.",
+        "dev.high": "For 16GB, use a batch of 1 per GPU and enable blocks_to_swap to offload some blocks to the CPU.",
+        "klein.setup": "Use the undistilled Klein Base 4B checkpoint. Set model_version to klein-base-4b and weighting_scheme to none.",
+        "klein.low": "Use fp8_base and fp8_scaled together for the DiT. If caching runs out of memory, try fp8_text_encoder too.",
+        "klein.mid": "If VRAM is tight, use blocks_to_swap to offload some blocks to the CPU or lower the resolution to 768px if it’s higher.",
+        "xl.sampling": "SDXL default",
+        "xl.setup": "This preset trains only the U-Net on SDXL 1.0 Base. Enable network_train_unet_only and cache the latents and both text encoders’ outputs.",
+        "xl.low": "Start with batch size 1, cache_latents and cache_text_encoder_outputs. Cached text outputs prevent caption shuffling during training.",
+        "illustrious.setup": "This preset adapts SDXL training for Illustrious XL v0.1. Enable network_train_unet_only and use consistent tags for clothing and backgrounds you want to vary.",
+        "qwen.setup": "Use the original text-to-image Qwen-Image checkpoint. Precompute latents and text encoder outputs, then set weighting_scheme to none.",
+        "qwen.warning": "Qwen-Image has 20B parameters. Training below 16GB per GPU may fail even with memory-saving options.",
+        "qwen.low": "Use fp8_vl when caching the text encoder. Try fp8_base and fp8_scaled for the DiT with CPU block swapping, then check peak memory.",
+        "qwen.mid": "Try fp8_base and fp8_scaled for the DiT. A 16GB GPU in particular may need blocks_to_swap and ample system RAM. Run a short test first.",
+        "qwen.high": "If VRAM runs short, try gradient_checkpointing_cpu_offload to move saved activations to the CPU."
       }
     },
     "ja": {
@@ -349,7 +381,23 @@
         "k.highest": "メモリ不足なら、GPUごとのバッチサイズを1に下げ、CPUオフロードを有効にしましょう。",
         "a.setup": "DiTだけを学習し、Qwen3のテキストエンコーダー出力とVAEの潜在表現をキャッシュします。Alphaを上げる場合は学習率を下げてみましょう。",
         "a.low": "ブロックスワップで一部の層をCPUに移してみましょう。sd-scriptsのAnimaではfp8_baseを使えません。",
-        "a.mid": "メモリが足りないときはblocks_to_swapで一部の層をCPUに移してください。"
+        "a.mid": "メモリが足りないときはblocks_to_swapで一部の層をCPUに移してください。",
+        "dev.setup": "FLUX.1 Devではguidance_scaleを1.0、model_prediction_typeをrawに設定します。潜在表現とテキストエンコーダーの出力を事前にキャッシュしてください。",
+        "dev.low": "T5XXLをFP8で読み込み、ブロックスワップを使いましょう。sd-scriptsの目安は8GBなら28ブロック、10GBなら22ブロックです。",
+        "dev.mid": "12GBではblocks_to_swapを16に設定し、8ビットAdamWを試してください。",
+        "dev.high": "16GBではGPUごとのバッチサイズを1にし、blocks_to_swapで一部のブロックをCPUに移してください。",
+        "klein.setup": "蒸留前のKlein Base 4Bを使い、model_versionにklein-base-4b、weighting_schemeにnoneを指定してください。",
+        "klein.low": "DiTにはfp8_baseとfp8_scaledを併用します。キャッシュ作成時にメモリが足りなければ、fp8_text_encoderも試してください。",
+        "klein.mid": "メモリ不足ならblocks_to_swapで一部をCPUに移すか、解像度が768pxを超えていれば768pxまで下げてみましょう。",
+        "xl.sampling": "SDXLの既定値",
+        "xl.setup": "SDXL 1.0 BaseのU-Netだけを学習する設定です。network_train_unet_onlyを有効にし、潜在表現と両方のテキストエンコーダーの出力をキャッシュしてください。",
+        "xl.low": "バッチサイズを1にし、cache_latentsとcache_text_encoder_outputsを有効にします。テキスト出力をキャッシュすると学習中にキャプションをシャッフルできません。",
+        "illustrious.setup": "Illustrious XL v0.1向けにSDXLの学習例を調整しました。network_train_unet_onlyを有効にし、変更したい服装や背景は一貫したタグで区別してください。",
+        "qwen.setup": "テキストから画像を生成する元のQwen-Imageを想定しています。潜在表現とテキストエンコーダーの出力を事前にキャッシュし、weighting_schemeにnoneを指定してください。",
+        "qwen.warning": "Qwen-Imageは20Bモデルです。GPUごとのVRAMが16GB未満だと、省メモリ設定でも学習が難しい場合があります。",
+        "qwen.low": "テキスト出力のキャッシュ時はfp8_vlを使います。DiTにはfp8_baseとfp8_scaledを併用し、CPUへのブロックスワップでピーク使用量を確認してください。",
+        "qwen.mid": "DiTにfp8_baseとfp8_scaledを併用します。特に16GBではblocks_to_swapと十分なシステムメモリが必要になる場合があります。まず短いテストを行ってください。",
+        "qwen.high": "メモリが足りない場合はgradient_checkpointing_cpu_offloadで中間の活性値をCPUに移してください。"
       }
     },
     "zh": {
@@ -466,7 +514,23 @@
         "k.highest": "如果显存不足，请将每张 GPU 的批量降至 1，并开启 CPU 卸载。",
         "a.setup": "仅训练 DiT，缓存 Qwen3 文本编码器输出和 VAE 潜变量。提高 Alpha 时可尝试降低学习率。",
         "a.low": "可以通过块交换把部分层转移到 CPU。sd-scripts 的 Anima 训练不支持 fp8_base。",
-        "a.mid": "显存不足时，可通过 blocks_to_swap 将部分层转移到 CPU。"
+        "a.mid": "显存不足时，可通过 blocks_to_swap 将部分层转移到 CPU。",
+        "dev.setup": "训练 FLUX.1 Dev 时，建议将 guidance_scale 设为 1.0，model_prediction_type 设为 raw。请预先缓存潜变量和文本编码器输出。",
+        "dev.low": "可用 FP8 加载 T5XXL，并将部分块移至 CPU。sd-scripts 建议 8GB 显存交换 28 个块，10GB 交换 22 个块。",
+        "dev.mid": "使用 12GB 显卡时，可将 blocks_to_swap 设为 16，并使用 8 位 AdamW。",
+        "dev.high": "使用 16GB 显卡时，每张卡的批量设为 1，并用 blocks_to_swap 将部分块移至 CPU。",
+        "klein.setup": "请选择未蒸馏的 Klein Base 4B 权重。将 model_version 设为 klein-base-4b，weighting_scheme 设为 none。",
+        "klein.low": "可同时为 DiT 启用 fp8_base 和 fp8_scaled。创建缓存时如果显存不足，请尝试启用 fp8_text_encoder。",
+        "klein.mid": "如果显存不足，可用 blocks_to_swap 将部分块移至 CPU，或将高于 768px 的分辨率调低至 768px。",
+        "xl.sampling": "SDXL 默认值",
+        "xl.setup": "本方案仅训练 SDXL 1.0 Base 的 U-Net。请启用 network_train_unet_only，并缓存潜变量和两个文本编码器的输出。",
+        "xl.low": "建议将批量设为 1，并启用 cache_latents 和 cache_text_encoder_outputs。缓存文本输出后，训练过程中无法随机打乱标注。",
+        "illustrious.setup": "此方案参考 SDXL 训练示例，针对 Illustrious XL v0.1 做了调整。请启用 network_train_unet_only，并用一致的标签区分需要变化的服饰与背景。",
+        "qwen.setup": "此方案适用于原版文生图 Qwen-Image。请预先缓存潜变量和文本编码器输出，并将 weighting_scheme 设为 none。",
+        "qwen.warning": "Qwen-Image 有 200 亿参数。每张卡显存少于 16GB 时，即使启用显存优化也可能无法训练。",
+        "qwen.low": "缓存文本编码器输出时启用 fp8_vl。尝试为 DiT 同时启用 fp8_base 和 fp8_scaled，并配合 CPU 块交换检查峰值显存。",
+        "qwen.mid": "建议为 DiT 同时启用 fp8_base 和 fp8_scaled。尤其在 16GB 显卡上，可能需要 blocks_to_swap 和充足的系统内存。请先进行短时测试。",
+        "qwen.high": "显存不足时，可用 gradient_checkpointing_cpu_offload 将保存的中间激活值移至 CPU。"
       }
     }
   }
